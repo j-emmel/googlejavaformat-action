@@ -5,6 +5,7 @@ import * as path from 'path';
 import { CommandExecutor, CommandExecutorOptions, CommandExecutorResult } from './exec';
 import { GitOperations } from './git';
 import { ReleaseData, Releases } from './releases';
+import { GitHub } from '@actions/github/lib/utils';
 
 export function getInput(inputAlternativeNames: string[]) {
     if (inputAlternativeNames.length === 0) throw new Error("inputAlternativeNames is empty");
@@ -28,8 +29,8 @@ export class Main {
         this.execute = executor;
         this.gitOperations = new GitOperations(executor);
         this.githubToken = getInput(['githubToken', 'github-token']);
-        const octokit = this.githubToken ? github.getOctokit(this.githubToken) : undefined;
-        this.releases = new Releases(executor, octokit);
+        const octokit = this.githubToken ? github.getOctokit(this.githubToken) : new GitHub({});
+        this.releases = new Releases(octokit);
         this.executablePath = executablePath;
     }
 

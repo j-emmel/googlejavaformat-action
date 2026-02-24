@@ -32561,6 +32561,7 @@ const glob = __importStar(__nccwpck_require__(8090));
 const path = __importStar(__nccwpck_require__(1017));
 const git_1 = __nccwpck_require__(6350);
 const releases_1 = __nccwpck_require__(4325);
+const utils_1 = __nccwpck_require__(3030);
 function getInput(inputAlternativeNames) {
     if (inputAlternativeNames.length === 0)
         throw new Error("inputAlternativeNames is empty");
@@ -32583,8 +32584,8 @@ class Main {
         this.execute = executor;
         this.gitOperations = new git_1.GitOperations(executor);
         this.githubToken = getInput(['githubToken', 'github-token']);
-        const octokit = this.githubToken ? github.getOctokit(this.githubToken) : undefined;
-        this.releases = new releases_1.Releases(executor, octokit);
+        const octokit = this.githubToken ? github.getOctokit(this.githubToken) : new utils_1.GitHub({});
+        this.releases = new releases_1.Releases(octokit);
         this.executablePath = executablePath;
     }
     async getJavaVersion() {
@@ -32705,22 +32706,11 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.Releases = void 0;
 const const_1 = __nccwpck_require__(8032);
 class Releases {
-    static apiReleases = `https://api.github.com/repos/${const_1.repositoryOwner}/${const_1.repositoryName}/releases`;
-    execute;
     octokit;
-    constructor(execute, octokit) {
-        this.execute = execute;
+    constructor(octokit) {
         this.octokit = octokit;
     }
-    async callReleasesApi(pathParameter) {
-        const url = `${Releases.apiReleases}${pathParameter || ''}?per_page=100`;
-        const response = await this.execute('curl', ['-sL', url], { ignoreReturnCode: false });
-        return JSON.parse(response.stdOut);
-    }
     async getAllReleaseData() {
-        if (!this.octokit) {
-            return this.callReleasesApi();
-        }
         const params = { owner: const_1.repositoryOwner, repo: const_1.repositoryName, per_page: 100 };
         const allReleases = await this.octokit.paginate(this.octokit.rest.repos.listReleases, params);
         return allReleases;
@@ -32737,9 +32727,6 @@ class Releases {
         if (javaVersion < 21) {
             // Versions after v1.28.0 require JDK 21+
             return (await this.getReleaseDataByName('v1.28.0'));
-        }
-        if (!this.octokit) {
-            return this.callReleasesApi('/latest');
         }
         const params = { owner: const_1.repositoryOwner, repo: const_1.repositoryName };
         const response = await this.octokit.rest.repos.getLatestRelease(params);
